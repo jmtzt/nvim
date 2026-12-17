@@ -343,6 +343,12 @@ later(function()
 			end,
 		},
 	})
+	-- kotlin-lsp with the KMP-patched Gradle importer, built by kotlin-lsp-kmp's scripts/install.sh
+	-- kotlin.nvim prefers Mason's kotlin-lsp over this, so keep that uninstalled.
+	vim.env.KOTLIN_LSP_DIR = vim.fn.expand("~/.local/share/kotlin-lsp-kmp/263.6379.0")
+	-- kotlin-lsp ignores shutdown and keeps its index lock, so force-stop servers after 5s.
+	-- Set on "*" because kotlin.nvim replaces the kotlin_lsp config when it starts.
+	vim.lsp.config("*", { exit_timeout = 5000 })
 	require("kotlin").setup({
 		root_markers = {
 			"gradlew",
@@ -354,6 +360,44 @@ later(function()
 			"-Xmx24g",
 		},
 	})
+
+	-- Copies the newest index of another worktree of the same project into this one.
+	-- The server names its index dir itself, so this only works after a first start.
+	vim.api.nvim_create_user_command("KotlinSeedCache", function()
+		local client = vim.lsp.get_clients({ name = "kotlin_lsp", bufnr = 0 })[1]
+		if not client then
+			return vim.notify("No kotlin_lsp client for this buffer", vim.log.levels.WARN)
+		end
+		local own = require("kotlin").workspace_dir_for_root(client.root_dir)
+		local dst = vim.fn.glob(own .. "/workspaces/*/index/kotlin-server", false, true)[1]
+		if not dst then
+			return vim.notify("Server has not created its index yet", vim.log.levels.WARN)
+		end
+		local prefix = own:gsub("%-%x+$", "")
+		local src, newest = nil, 0
+		for _, dir in ipairs(vim.fn.glob(prefix .. "-*/workspaces/*/index/kotlin-server", false, true)) do
+			local stat = vim.uv.fs_stat(dir .. "/rocks")
+			if not vim.startswith(dir, own) and stat and stat.mtime.sec > newest then
+				src, newest = dir, stat.mtime.sec
+			end
+		end
+		if not src then
+			return vim.notify("No other worktree index to copy from", vim.log.levels.WARN)
+		end
+		client:stop()
+		if not vim.wait(10000, function() return client:is_stopped() end) then
+			client:stop(true)
+			vim.wait(5000, function() return client:is_stopped() end)
+		end
+		vim.fn.delete(dst, "rf")
+		-- -c makes an APFS clone, so the copy is instant and shares disk blocks.
+		local res = vim.system({ "cp", "-cR", src, dst }):wait()
+		if res.code ~= 0 then
+			return vim.notify("Copy failed: " .. res.stderr, vim.log.levels.ERROR)
+		end
+		vim.notify("Seeded Kotlin index from " .. src)
+		vim.cmd.edit()
+	end, { desc = "Seed Kotlin LSP index from another worktree" })
 end)
 
 later(function()
