@@ -98,6 +98,7 @@ _G.Config.leader_group_clues = {
 	{ mode = "n", keys = "<Leader>l", desc = "+Language" },
 	{ mode = "n", keys = "<Leader>m", desc = "+Map" },
 	{ mode = "n", keys = "<Leader>o", desc = "+Other" },
+	{ mode = "n", keys = "<Leader>p", desc = "+MRs (Atlas)" },
 	{ mode = "n", keys = "<Leader>f", desc = "+Session" },
 	{ mode = "n", keys = "<Leader>t", desc = "+Todo" },
 	{ mode = "n", keys = "<Leader>T", desc = "+Terminal" },
@@ -166,6 +167,15 @@ nmap_leader("ls", "<Cmd>lua vim.lsp.buf.definition()<CR>", "Source definition")
 nmap_leader("lt", "<Cmd>lua vim.lsp.buf.type_definition()<CR>", "Type definition")
 
 xmap_leader("lf", formatting_cmd, "Format selection")
+
+nmap_leader("pp", "<Cmd>Atlas pulls gitlab<CR>", "MR dashboard")
+nmap_leader("pr", "<Cmd>Atlas review<CR>", "Review MR")
+nmap_leader("pc", "<Cmd>Atlas create pr<CR>", "Create MR")
+nmap_leader("pi", "<Cmd>Atlas pipelines .<CR>", "Pipelines (branch)")
+nmap_leader("po", "<Cmd>Atlas open .<CR>", "Open repo")
+nmap_leader("pb", "<Cmd>Atlas browse .<CR>", "Browse repo")
+nmap_leader("ps", "<Cmd>Atlas search gitlab<CR>", "Search MRs")
+nmap_leader("pn", "<Cmd>Atlas notes<CR>", "Review notes")
 
 nmap_leader("mf", "<Cmd>lua MiniMap.toggle_focus()<CR>", "Focus (toggle)")
 nmap_leader("mr", "<Cmd>lua MiniMap.refresh()<CR>", "Refresh")

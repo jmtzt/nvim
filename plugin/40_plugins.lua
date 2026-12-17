@@ -554,6 +554,37 @@ later(function()
 end)
 
 later(function()
+	add("emrearmagan/atlas.nvim")
+	require("atlas").setup({
+		ui = { picker = "snacks" },
+		providers = {
+			-- Token comes from GITLAB_TOKEN in ~/.zshrc (needs `api` scope).
+			gitlab = { base_url = "https://gitlab.com", token = vim.env.GITLAB_TOKEN },
+		},
+		pulls = {
+			git_transport = "ssh",
+			diff = {
+				lsp = {
+					enabled = true,
+					-- One fixed worktree path per repo, so the Kotlin LSP cache is reused across reviews.
+					-- Kept inside Atlas's cache dir so Atlas can delete leftovers when `git worktree remove` fails.
+					dir = function(ctx)
+						return vim.fs.dirname(ctx.default) .. "/review"
+					end,
+				},
+			},
+			repo_config = {
+				paths = {
+					["voize-gmbh/voize-core"] = "~/work/voize/voize-core",
+					["voize-gmbh/machine-learning/voize-pyverse"] = "~/work/voize/voize-pyverse",
+					["voize-gmbh/voize-websites/voize-web"] = "~/work/voize/voize-web",
+				},
+			},
+		},
+	})
+end)
+
+later(function()
 	add("github/copilot.vim")
 	vim.api.nvim_set_keymap("i", "<C-l>", 'copilot#Accept("<CR>")', { silent = true, expr = true })
 end)
